@@ -1,0 +1,47 @@
+name: Build with Xcode 27
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build for iOS Simulator (no signing)
+        run: |
+          xcodebuild \
+            -project CloudCheck.xcodeproj \
+            -scheme CloudCheck \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Boot simulator, install, launch, screenshot
+        run: |
+          APP_PATH=$(find build -name 'CloudCheck.app' -type d | head -n 1)
+          echo "App: $APP_PATH"
+          UDID=$(xcrun simctl list devices available | grep -m 1 'iPhone' | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP_PATH"
+          xcrun simctl launch "$UDID" com.xingan.cloudcheck
+          sleep 4
+          xcrun simctl io "$UDID" screenshot screenshot.png
+          ls -lh screenshot.png
+
+      - name: Upload screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshot
+          path: screenshot.png
