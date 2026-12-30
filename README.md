@@ -11,3 +11,5 @@ for the Apple Swift Student Challenge 2027.
   included minutes / per-minute billing.
 
 Success = green workflow run + screenshot showing "Hello from the cloud".
+
+Re-triggered 2026-12-30: Run #1 never acquired a hosted runner (GitHub internal error), so this commit re-runs the same build unchanged.
